@@ -19,7 +19,43 @@
             font-size: 10px;
         }
 
-        div {
+        .video-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .url-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin: 20px;
+            gap: 10px;
+        }
+
+        #urlInput {
+            width: 400px;
+            padding: 8px;
+            font-size: 14px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+        }
+
+        #loadButton {
+            padding: 8px 16px;
+            font-size: 14px;
+            background-color: #007cba;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        #loadButton:hover {
+            background-color: #005a85;
+        }
+
+        .copyright {
             display: flex;
             justify-content: center;
             align-items: center;
@@ -41,7 +77,12 @@
 
 <body>
 
-    <div>
+    <div class="url-container">
+        <input type="text" id="urlInput" placeholder="Paste video URL here (HLS .m3u8 or MP4)">
+        <button id="loadButton">Load Video</button>
+    </div>
+
+    <div class="video-container">
         <video id="my-video" class="video-js vjs-default-skin vjs-16-9" controls preload="auto" autoplay="false"
             poster="https://video.halibutflats.net/halibutflatslogo.jpg" data-setup="{}">
 
@@ -55,7 +96,7 @@
         </video>
 
     </div>
-    <div>
+    <div class="copyright">
         <p></p>
         @2025 by Halibut Flats Research and Development. All rights reserved.
     </div>
@@ -76,17 +117,44 @@
         // Initialize Video.js player
         var player = videojs('my-video');
 
+        function loadVideoSource(url) {
+            if (!url) return;
+
+            // Determine video type based on URL
+            let videoType = 'video/mp4';
+            if (url.includes('.m3u8')) {
+                videoType = 'application/x-mpegURL';
+            }
+
+            console.log('Loading source:', url);
+            player.src({
+                src: url,
+                type: videoType
+            });
+        }
+
         // Set the source after player is ready
         player.ready(function() {
             if (streamId) {
-                console.log('Setting source:', replacement);
-                player.src({
-                    src: replacement,
-                    type: 'application/x-mpegURL'
-                });
-            } else {
-                console.log('No stream ID found in URL');
+                loadVideoSource(replacement);
             }
+
+            // Handle URL input
+            document.getElementById('loadButton').addEventListener('click', function() {
+                const url = document.getElementById('urlInput').value.trim();
+                if (url) {
+                    loadVideoSource(url);
+                } else {
+                    alert('Please enter a video URL');
+                }
+            });
+
+            // Allow Enter key to load video
+            document.getElementById('urlInput').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    document.getElementById('loadButton').click();
+                }
+            });
         });
 
         // Add error handling
