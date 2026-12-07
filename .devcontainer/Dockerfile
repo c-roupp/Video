@@ -1,4 +1,4 @@
-FROM ubuntu
+FROM ubuntu:24.04
 
 RUN apt-get update -y && apt-get clean -y
     
@@ -63,6 +63,20 @@ RUN sh -c "$(wget -O- https://github.com/deluan/zsh-in-docker/releases/download/
     -p ssh-agent \
     -p https://github.com/zsh-users/zsh-autosuggestions \
     -p https://github.com/zsh-users/zsh-completions
+
+# Same shell over SSH as in VS Code. VS Code opens zsh through its terminal profile; SSH
+# uses the login shell, which useradd leaves at /bin/sh. sshd starts with a clean
+# environment, so Dockerfile ENV and the rust feature's paths don't reach SSH, and neither
+# does VS Code's COLORTERM=truecolor (without it Claude Code's colours wash out).
+# ~/.zshenv is read by every zsh, interactive or not.
+RUN sudo chsh -s /usr/bin/zsh $USERNAME
+RUN printf '%s\n' \
+      'typeset -U path' \
+      'export CARGO_HOME=/usr/local/cargo' \
+      'export RUSTUP_HOME=/usr/local/rustup' \
+      'export PATH="$HOME/.local/bin:/usr/local/cargo/bin:$PATH"' \
+      'export COLORTERM="${COLORTERM:-truecolor}"' \
+      > ~/.zshenv
 
 #### USER MODE THINGs
 RUN claude config set --global installMethod global
