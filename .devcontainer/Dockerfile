@@ -1,14 +1,11 @@
 FROM ubuntu:24.04
 
-RUN apt-get update -y && apt-get clean -y
-    
 ###########
 ### Code ENV
 
 ## Node Crap
-
-RUN apt-get install -y nodejs
-RUN apt-get install -y npm
+# update and install in one layer: a cached update layer goes stale and installs 404
+RUN apt-get update -y && apt-get install -y ca-certificates curl nodejs npm
 
 ## Dot Net Crap
 # install add-apt-repository and things
@@ -19,9 +16,6 @@ RUN apt-get install -y npm
 
 # install SDK
 #RUN apt-get install -y dotnet-sdk-9.0
-
-# install Claude
-RUN npm install -g @anthropic-ai/claude-code
 
 
 ###########
@@ -50,9 +44,12 @@ RUN groupadd --gid $USER_GID $USERNAME \
 # Set the default user. Omit if you want to keep the default as root.
 USER $USERNAME
 
+# Install Claude Code using official installer (installs to ~/.local/bin, on PATH via ~/.zshenv)
+RUN curl -fsSL https://claude.ai/install.sh | bash
+
 ### Set up shell stuff
 
-RUN sudo apt-get install -y zsh git fonts-font-awesome wget
+RUN sudo apt-get update -y && sudo apt-get install -y zsh git fonts-font-awesome wget
 
 # Uses "Spaceship" theme with some customization. Uses some bundled plugins and installs some more from github
 RUN sh -c "$(wget -O- https://github.com/deluan/zsh-in-docker/releases/download/v1.2.1/zsh-in-docker.sh)" -- \
@@ -77,6 +74,3 @@ RUN printf '%s\n' \
       'export PATH="$HOME/.local/bin:/usr/local/cargo/bin:$PATH"' \
       'export COLORTERM="${COLORTERM:-truecolor}"' \
       > ~/.zshenv
-
-#### USER MODE THINGs
-RUN claude config set --global installMethod global
